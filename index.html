@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ユークリッドの互除法 ビジュアライザー</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter & Noto Sans JP) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* カスタムスクロールバー */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 9999px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-800">
+
+    <!-- ヘッダー -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-200 shrink-0">
+                    <!-- グリッドアイコン SVG -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM14 13a1 1 0 011-1h4a1 1 0 011 1v6a1 1 0 01-1 1h-4a1 1 0 01-1-1v-6zM4 15a1 1 0 011-1h6a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">ユークリッドの互除法 ビジュアライザー</h1>
+                    <p class="text-xs sm:text-sm text-slate-500">長方形を正方形で埋めて最大公約数（GCD）を直感的に理解しよう</p>
+                </div>
+            </div>
+
+            <!-- 数値入力フォーム -->
+            <div class="flex flex-wrap items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200">
+                <div class="flex items-center gap-1.5 pl-2">
+                    <label for="input-a" class="text-xs font-bold text-slate-600">横(A)</label>
+                    <input id="input-a" type="number" min="1" max="10000" value="391"
+                        class="w-20 px-2.5 py-1.5 text-sm font-bold text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                </div>
+                <span class="text-slate-400 font-bold text-sm">×</span>
+                <div class="flex items-center gap-1.5">
+                    <label for="input-b" class="text-xs font-bold text-slate-600">縦(B)</label>
+                    <input id="input-b" type="number" min="1" max="10000" value="299"
+                        class="w-20 px-2.5 py-1.5 text-sm font-bold text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                </div>
+                <button id="btn-apply"
+                    class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-sm font-semibold rounded-lg shadow-sm transition cursor-pointer">
+                    設定
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- エラー・通知メッセージボックス（alertの代わり） -->
+    <div id="toast-container" class="fixed top-20 right-4 z-50 hidden max-w-sm">
+        <div id="toast-box" class="bg-rose-600 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span id="toast-message">エラーメッセージ</span>
+        </div>
+    </div>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- 左側（モバイルでは下側）：ビジュアルキャンバス＆コントロール -->
+        <section class="lg:col-span-8 flex flex-col gap-4 order-1">
+            <!-- プリセットバー -->
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs font-semibold text-slate-500 mr-1">例題プリセット:</span>
+                    <button class="preset-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition" data-a="391" data-b="299">391 と 299</button>
+                    <button class="preset-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition" data-a="240" data-b="105">240 と 105</button>
+                    <button class="preset-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition" data-a="144" data-b="89">144 と 89 (互いに素)</button>
+                    <button class="preset-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition" data-a="1071" data-b="1029">1071 と 1029</button>
+                </div>
+
+                <!-- 元の分割線表示トグル（全体敷き詰め時に有効） -->
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                    <input id="toggle-keep-colors" type="checkbox" checked class="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500">
+                    <span class="text-xs font-medium text-slate-600">全体敷き詰め時に元の色を残す</span>
+                </label>
+            </div>
+
+            <!-- キャンバスカード -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                <!-- 現在のステップバナー -->
+                <div id="step-banner" class="px-5 py-3.5 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span id="step-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-500 text-white shrink-0">準備</span>
+                        <h2 id="step-title" class="text-sm sm:text-base font-bold leading-snug">391 × 299 の長方形</h2>
+                    </div>
+                    <div id="step-formula" class="text-xs sm:text-sm font-mono bg-slate-800 px-3 py-1 rounded-lg text-amber-300 border border-slate-700 self-start sm:self-auto">
+                        GCD(391, 299) = ?
+                    </div>
+                </div>
+
+                <!-- 描画エリア -->
+                <div id="canvas-wrapper" class="relative w-full h-[360px] sm:h-[460px] bg-slate-50/70 p-2 sm:p-4 select-none">
+                    <canvas id="visualizer-canvas"></canvas>
+                </div>
+
+                <!-- コントロールバー -->
+                <div class="px-4 py-3.5 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                        <button id="btn-reset" title="最初に戻る"
+                            class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition active:scale-95 disabled:opacity-40 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                        </button>
+                        <button id="btn-prev"
+                            class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold flex items-center gap-1.5 transition active:scale-95 disabled:opacity-40 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                            </svg>
+                            前へ
+                        </button>
+                        <button id="btn-play"
+                            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer">
+                            <svg id="icon-play" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M8 5v14l11-7z" />
+                            </svg>
+                            <svg id="icon-pause" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+                            </svg>
+                            <span id="btn-play-text">自動再生</span>
+                        </button>
+                        <button id="btn-next"
+                            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold flex items-center gap-1.5 shadow-sm transition active:scale-95 disabled:opacity-40 cursor-pointer">
+                            次へ
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- プログレス表示 -->
+                    <div class="flex items-center gap-2 text-xs font-semibold text-slate-500">
+                        <span>ステップ</span>
+                        <span id="step-counter" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-mono">0 / 5</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 結論カード（最終ステップ到達時にハイライト） -->
+            <div id="conclusion-card" class="hidden bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-2xl p-5 shadow-md">
+                <div class="flex items-start gap-4">
+                    <div class="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-indigo-100 mb-1">結論</p>
+                        <h3 id="conclusion-title" class="text-lg sm:text-xl font-extrabold">したがって、391 と 299 の最大公約数は 23 です！</h3>
+                        <p id="conclusion-detail" class="text-sm text-indigo-100 mt-1 leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 右側（モバイルでは下側）：ステップ解説リスト -->
+        <aside class="lg:col-span-4 flex flex-col gap-4 order-2">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-full max-h-[640px]">
+                <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                    <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                        </svg>
+                        計算と図解のステップ
+                    </h2>
+                    <span class="text-xs text-slate-400">クリックで移動</span>
+                </div>
+
+                <!-- ステップ一覧 -->
+                <div id="steps-list" class="p-3 space-y-2 overflow-y-auto custom-scrollbar flex-1">
+                    <!-- JavaScriptで動的に生成 -->
+                </div>
+
+                <!-- なぜこれで求まるのかのミニ解説 -->
+                <div class="p-4 bg-slate-50 border-t border-slate-200 rounded-b-2xl text-xs text-slate-600 leading-relaxed">
+                    <p class="font-bold text-slate-800 mb-1">💡 視覚化のポイント</p>
+                    <p>
+                        長方形をぴったり埋め尽くせる最大の正方形の一辺の長さが「最大公約数」です。大きな正方形を切り取っても、残りの長方形をぴったり埋める正方形なら、元の大きな正方形も必ずぴったり埋めることができます。
+                    </p>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <script>
+        /**
+         * ユークリッドの互除法 ビジュアライザー
+         * 単一HTMLファイル内で完結する Canvas 描画 + アニメーションエンジン
+         */
+
+        // ==========================================
+        // 1. カラーパレットと状態管理
+        // ==========================================
+        const STEP_COLORS = [
+            { fill: '#6366f1', stroke: '#4338ca', light: 'rgba(99, 102, 241, 0.28)', text: '#ffffff', badgeBg: '#eef2ff', badgeText: '#4338ca' }, // Indigo
+            { fill: '#10b981', stroke: '#047857', light: 'rgba(16, 185, 129, 0.28)', text: '#ffffff', badgeBg: '#ecfdf5', badgeText: '#047857' }, // Emerald
+            { fill: '#f59e0b', stroke: '#b45309', light: 'rgba(245, 158, 11, 0.30)', text: '#ffffff', badgeBg: '#fffbeb', badgeText: '#b45309' }, // Amber
+            { fill: '#ec4899', stroke: '#be185d', light: 'rgba(236, 72, 153, 0.28)', text: '#ffffff', badgeBg: '#fdf2f8', badgeText: '#be185d' }, // Pink
+            { fill: '#06b6d4', stroke: '#0e7490', light: 'rgba(6, 182, 212, 0.28)', text: '#ffffff', badgeBg: '#ecfeff', badgeText: '#0e7490' }, // Cyan
+            { fill: '#8b5cf6', stroke: '#6d28d9', light: 'rgba(139, 92, 246, 0.28)', text: '#ffffff', badgeBg: '#f5f3ff', badgeText: '#6d28d9' }, // Violet
+            { fill: '#f97316', stroke: '#c2410c', light: 'rgba(249, 115, 22, 0.28)', text: '#ffffff', badgeBg: '#fff7ed', badgeText: '#c2410c' }  // Orange
+        ];
+
+        const state = {
+            numA: 391,
+            numB: 299,
+            gcd: 23,
+            steps: [],          // 各ステップの情報（0: 初期, 1..k: 互除法, k+1: 全体敷き詰め）
+            currentStep: 0,
+            animProgress: 1,    // 0.0 -> 1.0 の現在ステップのアニメーション進捗
+            animFrameId: null,
+            isPlaying: false,
+            playTimerId: null,
+            keepColorsOnTile: true
+        };
+
+        // DOM要素の取得
+        const canvas = document.getElementById('visualizer-canvas');
+        const ctx = canvas.getContext('2d');
+        const canvasWrapper = document.getElementById('canvas-wrapper');
+
+        const inputA = document.getElementById('input-a');
+        const inputB = document.getElementById('input-b');
+        const btnApply = document.getElementById('btn-apply');
+        const btnReset = document.getElementById('btn-reset');
+        const btnPrev = document.getElementById('btn-prev');
+        const btnNext = document.getElementById('btn-next');
+        const btnPlay = document.getElementById('btn-play');
+        const iconPlay = document.getElementById('icon-play');
+        const iconPause = document.getElementById('icon-pause');
+        const btnPlayText = document.getElementById('btn-play-text');
+        const toggleKeepColors = document.getElementById('toggle-keep-colors');
+
+        const stepBadge = document.getElementById('step-badge');
+        const stepTitle = document.getElementById('step-title');
+        const stepFormula = document.getElementById('step-formula');
+        const stepCounter = document.getElementById('step-counter');
+        const stepsList = document.getElementById('steps-list');
+        const conclusionCard = document.getElementById('conclusion-card');
+        const conclusionTitle = document.getElementById('conclusion-title');
+        const conclusionDetail = document.getElementById('conclusion-detail');
+
+        // ==========================================
+        // 2. トースト通知（alertの代替）
+        // ==========================================
+        let toastTimeout = null;
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const msgEl = document.getElementById('toast-message');
+            msgEl.textContent = message;
+            container.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                container.classList.add('hidden');
+            }, 3500);
+        }
+
+        // ==========================================
+        // 3. ユークリッドの互除法ステップ生成ロジック
+        // ==========================================
+        function buildSteps(A, B) {
+            const steps = [];
+
+            // ステップ0：初期の長方形
+            steps.push({
+                type: 'init',
+                label: '開始',
+                title: `${A} × ${B} の長方形を用意する`,
+                description: `横 ${A}、縦 ${B} の長方形を、できるだけ大きな正方形で順に埋めていきます。`,
+                formula: `対象: ${A} と ${B}`,
+                squares: [],
+                remaining: { x: 0, y: 0, w: A, h: B },
+                color: null
+            });
+
+            let x = 0;
+            let y = 0;
+            let w = A;
+            let h = B;
+            let stepIndex = 1;
+            let gcd = 1;
+
+            // 残りの幅と高さが両方0より大きい間ループ
+            while (w > 0 && h > 0) {
+                const color = STEP_COLORS[(stepIndex - 1) % STEP_COLORS.length];
+                const squaresInStep = [];
+
+                if (w >= h) {
+                    // 横が縦以上：縦の長さ(h)の正方形を左から右へ並べる
+                    const size = h;
+                    const count = Math.floor(w / size);
+                    const rem = w % size;
+
+                    for (let i = 0; i < count; i++) {
+                        squaresInStep.push({
+                            x: x + i * size,
+                            y: y,
+                            size: size,
+                            color: color
+                        });
+                    }
+
+                    const nextX = x + count * size;
+                    const nextW = rem;
+
+                    const isExact = (rem === 0);
+                    if (isExact) gcd = size;
+
+                    steps.push({
+                        type: 'divide',
+                        stepNum: stepIndex,
+                        label: `手順 ${stepIndex}`,
+                        title: stepIndex === 1
+                            ? `一辺 ${size} の正方形で埋める（${count}個）`
+                            : `残りの長方形を一辺 ${size} の正方形で埋める（${count}個）`,
+                        description: isExact
+                            ? `${w} × ${h} の領域が一辺 ${size} の正方形 ${count}個 でぴったり埋まりました！`
+                            : `${w} × ${h} の領域に一辺 ${size} の正方形を ${count}個 並べると、${rem} × ${h} の長方形が残ります。`,
+                        formula: `${w} = ${size} × ${count} + ${rem}`,
+                        size: size,
+                        count: count,
+                        remainder: rem,
+                        squares: squaresInStep,
+                        areaBefore: { x, y, w, h },
+                        remaining: { x: nextX, y: y, w: nextW, h: h },
+                        color: color
+                    });
+
+                    x = nextX;
+                    w = nextW;
+                } else {
+                    // 縦が横より大きい：横の長さ(w)の正方形を上から下へ並べる
+                    const size = w;
+                    const count = Math.floor(h / size);
+                    const rem = h % size;
+
+                    for (let i = 0; i < count; i++) {
+                        squaresInStep.push({
+                            x: x,
+                            y: y + i * size,
+                            size: size,
+                            color: color
+                        });
+                    }
+
+                    const nextY = y + count * size;
+                    const nextH = rem;
+
+                    const isExact = (rem === 0);
+                    if (isExact) gcd = size;
+
+                    steps.push({
+                        type: 'divide',
+                        stepNum: stepIndex,
+                        label: `手順 ${stepIndex}`,
+                        title: stepIndex === 1
+                            ? `一辺 ${size} の正方形で埋める（${count}個）`
+                            : `残りの長方形を一辺 ${size} の正方形で埋める（${count}個）`,
+                        description: isExact
+                            ? `${w} × ${h} の領域が一辺 ${size} の正方形 ${count}個 でぴったり埋まりました！`
+                            : `${w} × ${h} の領域に一辺 ${size} の正方形を ${count}個 並べると、${w} × ${rem} の長方形が残ります。`,
+                        formula: `${h} = ${size} × ${count} + ${rem}`,
+                        size: size,
+                        count: count,
+                        remainder: rem,
+                        squares: squaresInStep,
+                        areaBefore: { x, y, w, h },
+                        remaining: { x: x, y: nextY, w: w, h: nextH },
+                        color: color
+                    });
+
+                    y = nextY;
+                    h = nextH;
+                }
+
+                stepIndex++;
+                if (stepIndex > 50) break; // 安全装置
+            }
+
+            // 最後の手順の色（最大公約数の正方形の色）を取得
+            const lastDivideColor = steps[steps.length - 1].color || STEP_COLORS[0];
+
+            // 全体敷き詰めステップ（ユーザー要件④・⑤）
+            const cols = A / gcd;
+            const rows = B / gcd;
+            const totalTiles = cols * rows;
+
+            steps.push({
+                type: 'tile',
+                stepNum: stepIndex,
+                label: `手順 ${stepIndex}（完成）`,
+                title: `全体を一辺 ${gcd} の正方形で埋め尽くす`,
+                description: `すべての大きな正方形も一辺 ${gcd} の正方形で割り切れるため、全体が 横${cols}個 × 縦${rows}個（計 ${totalTiles.toLocaleString()}個）でぴったり埋まります。したがって最大公約数は ${gcd} です！`,
+                formula: `GCD(${A}, ${B}) = ${gcd}`,
+                gcd: gcd,
+                cols: cols,
+                rows: rows,
+                totalTiles: totalTiles,
+                color: lastDivideColor
+            });
+
+            return { steps, gcd };
+        }
+
+        // ==========================================
+        // 4. Canvas 描画ロジック（高DPI対応）
+        // ==========================================
+        function resizeCanvas() {
+            const rect = canvasWrapper.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = Math.floor(rect.width * dpr);
+            canvas.height = Math.floor(rect.height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawScene();
+        }
+
+        // 座標変換パラメータを計算（余白を確保して中央配置）
+        function getTransform() {
+            const rect = canvasWrapper.getBoundingClientRect();
+            const cw = rect.width;
+            const ch = rect.height;
+
+            const padTop = 44;
+            const padBottom = 36;
+            const padLeft = 56;
+            const padRight = 32;
+
+            const availW = Math.max(50, cw - padLeft - padRight);
+            const availH = Math.max(50, ch - padTop - padBottom);
+
+            const scale = Math.min(availW / state.numA, availH / state.numB);
+            const drawW = state.numA * scale;
+            const drawH = state.numB * scale;
+
+            const offsetX = padLeft + (availW - drawW) / 2;
+            const offsetY = padTop + (availH - drawH) / 2;
+
+            return { cw, ch, scale, drawW, drawH, offsetX, offsetY };
+        }
+
+        // イージング関数 (Ease Out Cubic)
+        function easeOutCubic(t) {
+            return 1 - Math.pow(1 - t, 3);
+        }
+
+        function drawScene() {
+            const { cw, ch, scale, drawW, drawH, offsetX, offsetY } = getTransform();
+            ctx.clearRect(0, 0, cw, ch);
+
+            const currentStepObj = state.steps[state.currentStep];
+            if (!currentStepObj) return;
+
+            // 1. 外枠の長方形の背景と影
+            ctx.save();
+            ctx.shadowColor = 'rgba(15, 23, 42, 0.08)';
+            ctx.shadowBlur = 16;
+            ctx.shadowOffsetY = 6;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(offsetX, offsetY, drawW, drawH);
+            ctx.restore();
+
+            // 2. 過去の分割ステップの正方形を描画
+            const isTileStep = (currentStepObj.type === 'tile');
+            const divideStepsLimit = isTileStep ? state.steps.length - 1 : state.currentStep;
+
+            for (let s = 1; s <= divideStepsLimit; s++) {
+                const step = state.steps[s];
+                if (step.type !== 'divide') continue;
+
+                const isCurrentAnimatingStep = (!isTileStep && s === state.currentStep);
+                const squares = step.squares;
+                const totalSq = squares.length;
+
+                squares.forEach((sq, idx) => {
+                    let progress = 1;
+                    if (isCurrentAnimatingStep) {
+                        // 正方形が順番にポン、ポンと現れるアニメーション
+                        const seg = 1 / totalSq;
+                        const localT = (state.animProgress - idx * seg * 0.7) / (1 - (totalSq - 1) * seg * 0.7);
+                        progress = Math.max(0, Math.min(1, localT));
+                    }
+
+                    if (progress <= 0) return;
+
+                    const eased = easeOutCubic(progress);
+                    const px = offsetX + sq.x * scale;
+                    const py = offsetY + sq.y * scale;
+                    const pSize = sq.size * scale;
+
+                    // 中心からスケールイン
+                    const drawSize = pSize * (0.85 + 0.15 * eased);
+                    const dx = px + (pSize - drawSize) / 2;
+                    const dy = py + (pSize - drawSize) / 2;
+
+                    ctx.save();
+                    ctx.globalAlpha = eased;
+
+                    // 全体敷き詰めステップの時は、設定に応じて元の色を薄く残すか非表示にする
+                    if (isTileStep) {
+                        if (state.keepColorsOnTile) {
+                            ctx.fillStyle = sq.color.light;
+                            ctx.fillRect(px, py, pSize, pSize);
+                        }
+                    } else {
+                        ctx.fillStyle = sq.color.fill;
+                        ctx.fillRect(dx, dy, drawSize, drawSize);
+
+                        // 枠線
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = Math.max(1, Math.min(2.5, pSize * 0.04));
+                        ctx.strokeRect(dx, dy, drawSize, drawSize);
+
+                        // 正方形の中に一辺の長さを表示（十分な大きさがある場合）
+                        if (pSize >= 24) {
+                            ctx.fillStyle = sq.color.text;
+                            const fontSize = Math.max(10, Math.min(24, pSize * 0.28));
+                            ctx.font = `700 ${fontSize}px Inter, "Noto Sans JP", sans-serif`;
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillText(String(sq.size), px + pSize / 2, py + pSize / 2);
+                        }
+                    }
+                    ctx.restore();
+                });
+            }
+
+            // 3. 残りの長方形のハイライト（途中のステップで余りがある場合）
+            if (currentStepObj.type === 'divide' && currentStepObj.remainder > 0 && state.animProgress > 0.7) {
+                const rem = currentStepObj.remaining;
+                const rx = offsetX + rem.x * scale;
+                const ry = offsetY + rem.y * scale;
+                const rw = rem.w * scale;
+                const rh = rem.h * scale;
+
+                ctx.save();
+                ctx.fillStyle = 'rgba(241, 245, 249, 0.9)';
+                ctx.fillRect(rx, ry, rw, rh);
+
+                // 斜線パターン風の点線枠
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([5, 4]);
+                ctx.strokeRect(rx + 1, ry + 1, Math.max(0, rw - 2), Math.max(0, rh - 2));
+
+                // 残り領域のサイズ表記（余裕がある場合）
+                if (rw > 46 && rh > 22) {
+                    ctx.fillStyle = '#475569';
+                    ctx.font = '600 11px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(`残り ${rem.w}×${rem.h}`, rx + rw / 2, ry + rh / 2);
+                }
+                ctx.restore();
+            }
+
+            // 4. 全体敷き詰めステップ（ユーザー要件④）
+            if (isTileStep) {
+                const gcd = currentStepObj.gcd;
+                const cols = currentStepObj.cols;
+                const rows = currentStepObj.rows;
+                const tilePx = gcd * scale;
+                const eased = easeOutCubic(state.animProgress);
+                const tileColor = currentStepObj.color;
+
+                ctx.save();
+
+                // 元の色を残さない場合は、全体を最大公約数の正方形の色で塗る
+                if (!state.keepColorsOnTile) {
+                    ctx.fillStyle = tileColor.fill;
+                    ctx.globalAlpha = 0.85 * eased;
+                    ctx.fillRect(offsetX, offsetY, drawW, drawH);
+                    ctx.globalAlpha = 1;
+                }
+
+                // タイルが細かすぎる場合（1辺が2px未満）はグリッド線描画を最適化してフリーズを防止
+                if (tilePx >= 2.5) {
+                    // 波紋のように左から右・上から下へタイルが埋まる演出
+                    const maxDist = cols + rows;
+                    const currentLimit = eased * (maxDist + 2);
+
+                    // 塗りつぶしハイライト（元の色を残す場合でも、1マスずつパッと光る演出）
+                    if (cols * rows <= 4000) {
+                        for (let r = 0; r < rows; r++) {
+                            for (let c = 0; c < cols; c++) {
+                                const dist = c + r;
+                                if (dist > currentLimit) continue;
+
+                                const tx = offsetX + c * tilePx;
+                                const ty = offsetY + r * tilePx;
+
+                                // 元の色を残さない時は各タイルを綺麗に枠取り、残す時は少しアクセント枠を描画
+                                ctx.strokeStyle = state.keepColorsOnTile ? tileColor.stroke : '#ffffff';
+                                ctx.lineWidth = tilePx > 14 ? 1.5 : 0.8;
+                                ctx.strokeRect(tx, ty, tilePx, tilePx);
+
+                                // タイルの中に一辺の長さ(gcd)を表示（スペースに余裕があるとき）
+                                if (tilePx >= 20) {
+                                    ctx.fillStyle = state.keepColorsOnTile ? '#0f172a' : '#ffffff';
+                                    const fSize = Math.max(9, Math.min(15, tilePx * 0.36));
+                                    ctx.font = `700 ${fSize}px Inter, sans-serif`;
+                                    ctx.textAlign = 'center';
+                                    ctx.textBaseline = 'middle';
+                                    ctx.fillText(String(gcd), tx + tilePx / 2, ty + tilePx / 2);
+                                }
+                            }
+                        }
+                    } else {
+                        // マス目が多い場合はライン一括描画で高速化
+                        ctx.beginPath();
+                        ctx.strokeStyle = state.keepColorsOnTile ? tileColor.stroke : 'rgba(255,255,255,0.65)';
+                        ctx.lineWidth = 0.7;
+                        for (let c = 1; c < cols; c++) {
+                            const lx = offsetX + c * tilePx;
+                            ctx.moveTo(lx, offsetY);
+                            ctx.lineTo(lx, offsetY + drawH * eased);
+                        }
+                        for (let r = 1; r < rows; r++) {
+                            const ly = offsetY + r * tilePx;
+                            ctx.moveTo(offsetX, ly);
+                            ctx.lineTo(offsetX + drawW * eased, ly);
+                        }
+                        ctx.stroke();
+                    }
+
+                    // 元の色を残す場合は、元の大きな正方形の境界線も太く描いて「割り切れ」を強調
+                    if (state.keepColorsOnTile) {
+                        ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+                        ctx.lineWidth = 2.2;
+                        for (let s = 1; s < state.steps.length - 1; s++) {
+                            state.steps[s].squares.forEach(sq => {
+                                ctx.strokeRect(
+                                    offsetX + sq.x * scale,
+                                    offsetY + sq.y * scale,
+                                    sq.size * scale,
+                                    sq.size * scale
+                                );
+                            });
+                        }
+                    }
+                } else {
+                    // 非常に細かい場合（例: 1000×999 で GCD=1）のフォールバック表示
+                    ctx.fillStyle = tileColor.light;
+                    ctx.fillRect(offsetX, offsetY, drawW, drawH);
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = '700 14px "Noto Sans JP", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(
+                        `1辺 ${gcd} の正方形が ${cols.toLocaleString()} × ${rows.toLocaleString()} 個（細かいためグリッド省略）`,
+                        offsetX + drawW / 2,
+                        offsetY + drawH / 2
+                    );
+                }
+
+                ctx.restore();
+            }
+
+            // 5. 外枠の輪郭線
+            ctx.save();
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(offsetX, offsetY, drawW, drawH);
+            ctx.restore();
+
+            // 6. 寸法線（上辺: A, 左辺: B）
+            drawDimensions(offsetX, offsetY, drawW, drawH);
+        }
+
+        // 外枠の寸法線を描画するヘルパー
+        function drawDimensions(x, y, w, h) {
+            ctx.save();
+            ctx.strokeStyle = '#64748b';
+            ctx.fillStyle = '#0f172a';
+            ctx.lineWidth = 1.2;
+            ctx.font = '700 13px Inter, sans-serif';
+
+            // 上辺の寸法 (A)
+            const topY = y - 14;
+            ctx.beginPath();
+            ctx.moveTo(x, topY - 4);
+            ctx.lineTo(x, topY + 4);
+            ctx.moveTo(x + w, topY - 4);
+            ctx.lineTo(x + w, topY + 4);
+            ctx.moveTo(x, topY);
+            ctx.lineTo(x + w, topY);
+            ctx.stroke();
+
+            const labelA = String(state.numA);
+            const twA = ctx.measureText(labelA).width + 12;
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(x + w / 2 - twA / 2, topY - 9, twA, 18);
+            ctx.fillStyle = '#0f172a';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(labelA, x + w / 2, topY);
+
+            // 左辺の寸法 (B)
+            const leftX = x - 16;
+            ctx.beginPath();
+            ctx.moveTo(leftX - 4, y);
+            ctx.lineTo(leftX + 4, y);
+            ctx.moveTo(leftX - 4, y + h);
+            ctx.lineTo(leftX + 4, y + h);
+            ctx.moveTo(leftX, y);
+            ctx.lineTo(leftX, y + h);
+            ctx.stroke();
+
+            const labelB = String(state.numB);
+            const twB = ctx.measureText(labelB).width + 10;
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(leftX - twB / 2, y + h / 2 - 10, twB, 20);
+            ctx.fillStyle = '#0f172a';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(labelB, leftX, y + h / 2);
+
+            ctx.restore();
+        }
+
+        // ==========================================
+        // 5. アニメーション＆ステップ遷移制御
+        // ==========================================
+        function triggerStepAnimation() {
+            if (state.animFrameId) {
+                cancelAnimationFrame(state.animFrameId);
+            }
+
+            // 初期ステップはアニメーション不要
+            if (state.currentStep === 0) {
+                state.animProgress = 1;
+                drawScene();
+                return;
+            }
+
+            state.animProgress = 0;
+            const duration = state.steps[state.currentStep].type === 'tile' ? 850 : 650;
+            const startTime = performance.now();
+
+            function tick(now) {
+                const elapsed = now - startTime;
+                state.animProgress = Math.min(1, elapsed / duration);
+                drawScene();
+
+                if (state.animProgress < 1) {
+                    state.animFrameId = requestAnimationFrame(tick);
+                } else {
+                    state.animFrameId = null;
+                }
+            }
+
+            state.animFrameId = requestAnimationFrame(tick);
+        }
+
+        function goToStep(index, animate = true) {
+            const maxStep = state.steps.length - 1;
+            state.currentStep = Math.max(0, Math.min(maxStep, index));
+            updateUI();
+
+            if (animate) {
+                triggerStepAnimation();
+            } else {
+                state.animProgress = 1;
+                drawScene();
+            }
+        }
+
+        // 自動再生の制御
+        function stopAutoPlay() {
+            state.isPlaying = false;
+            clearInterval(state.playTimerId);
+            state.playTimerId = null;
+            iconPlay.classList.remove('hidden');
+            iconPause.classList.add('hidden');
+            btnPlayText.textContent = '自動再生';
+            btnPlay.classList.replace('bg-amber-600', 'bg-emerald-600');
+            btnPlay.classList.replace('hover:bg-amber-700', 'hover:bg-emerald-700');
+        }
+
+        function toggleAutoPlay() {
+            if (state.isPlaying) {
+                stopAutoPlay();
+                return;
+            }
+
+            // すでに最終ステップにいる場合は最初から再生
+            if (state.currentStep >= state.steps.length - 1) {
+                goToStep(0, false);
+            }
+
+            state.isPlaying = true;
+            iconPlay.classList.add('hidden');
+            iconPause.classList.remove('hidden');
+            btnPlayText.textContent = '一時停止';
+            btnPlay.classList.replace('bg-emerald-600', 'bg-amber-600');
+            btnPlay.classList.replace('hover:bg-emerald-700', 'hover:bg-amber-700');
+
+            // まず1歩進める
+            goToStep(state.currentStep + 1, true);
+
+            state.playTimerId = setInterval(() => {
+                if (state.currentStep < state.steps.length - 1) {
+                    goToStep(state.currentStep + 1, true);
+                } else {
+                    stopAutoPlay();
+                }
+            }, 1800);
+        }
+
+        // ==========================================
+        // 6. UIレンダリング（サイドバー・バナー・結論）
+        // ==========================================
+        function renderStepsList() {
+            stepsList.innerHTML = '';
+
+            state.steps.forEach((step, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.stepIndex = idx;
+                btn.className = 'w-full text-left p-3.5 rounded-xl border transition-all duration-150 cursor-pointer flex items-start gap-3';
+
+                // カラードット（各ステップの正方形の色とリンク）
+                let dotHtml = '';
+                if (step.type === 'init') {
+                    dotHtml = `<span class="w-3.5 h-3.5 rounded-full bg-slate-400 mt-1 shrink-0 ring-4 ring-slate-100"></span>`;
+                } else if (step.type === 'tile') {
+                    dotHtml = `<span class="w-3.5 h-3.5 rounded-sm mt-1 shrink-0 border-2 border-slate-800" style="background-color: ${step.color.fill};"></span>`;
+                } else {
+                    dotHtml = `<span class="w-3.5 h-3.5 rounded-full mt-1 shrink-0" style="background-color: ${step.color.fill}; box-shadow: 0 0 0 4px ${step.color.badgeBg};"></span>`;
+                }
+
+                btn.innerHTML = `
+                    ${dotHtml}
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2 mb-0.5">
+                            <span class="text-xs font-bold uppercase tracking-wide text-slate-500">${step.label}</span>
+                            <span class="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 truncate">${step.formula}</span>
+                        </div>
+                        <p class="text-sm font-bold text-slate-900 leading-snug">${step.title}</p>
+                        <p class="text-xs text-slate-500 mt-1 leading-relaxed">${step.description}</p>
+                    </div>
+                `;
+
+                btn.addEventListener('click', () => {
+                    stopAutoPlay();
+                    goToStep(idx, true);
+                });
+
+                stepsList.appendChild(btn);
+            });
+        }
+
+        function updateUI() {
+            const step = state.steps[state.currentStep];
+            const maxStep = state.steps.length - 1;
+
+            // バナー更新
+            stepBadge.textContent = step.label;
+            stepTitle.textContent = step.title;
+            stepFormula.textContent = step.formula;
+            stepCounter.textContent = `${state.currentStep} / ${maxStep}`;
+
+            if (step.color) {
+                stepBadge.style.backgroundColor = step.color.fill;
+            } else {
+                stepBadge.style.backgroundColor = '#4f46e5';
+            }
+
+            // ボタン活性状態
+            btnPrev.disabled = (state.currentStep === 0);
+            btnNext.disabled = (state.currentStep === maxStep);
+
+            // ステップリストのハイライト更新
+            const items = stepsList.querySelectorAll('button');
+            items.forEach((item, idx) => {
+                if (idx === state.currentStep) {
+                    item.classList.add('bg-indigo-50/80', 'border-indigo-400', 'ring-2', 'ring-indigo-200', 'shadow-sm');
+                    item.classList.remove('bg-white', 'border-slate-200', 'hover:bg-slate-50');
+                    // アクティブな項目が見える位置へスムーズスクロール
+                    item.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                } else {
+                    item.classList.remove('bg-indigo-50/80', 'border-indigo-400', 'ring-2', 'ring-indigo-200', 'shadow-sm');
+                    item.classList.add('bg-white', 'border-slate-200', 'hover:bg-slate-50');
+                }
+            });
+
+            // 結論カードの表示（最終ステップ到達時）
+            if (state.currentStep === maxStep) {
+                conclusionCard.classList.remove('hidden');
+                conclusionTitle.textContent = `したがって、${state.numA} と ${state.numB} の最大公約数は ${state.gcd} です！`;
+                conclusionDetail.textContent = `${state.numA} = ${state.gcd} × ${state.numA / state.gcd}、${state.numB} = ${state.gcd} × ${state.numB / state.gcd} となり、全体を一辺 ${state.gcd} の正方形 ${((state.numA / state.gcd) * (state.numB / state.gcd)).toLocaleString()} 個で隙間なく埋め尽くすことができます。`;
+            } else {
+                conclusionCard.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // 7. 初期化とイベントリスナー
+        // ==========================================
+        function initializeNumbers(a, b) {
+            stopAutoPlay();
+
+            const parsedA = Math.floor(Number(a));
+            const parsedB = Math.floor(Number(b));
+
+            if (!Number.isFinite(parsedA) || !Number.isFinite(parsedB) || parsedA < 1 || parsedB < 1) {
+                showToast('1以上の正の整数を入力してください。');
+                return;
+            }
+            if (parsedA > 10000 || parsedB > 10000) {
+                showToast('見やすさのため、10,000以下の整数を入力してください。');
+                return;
+            }
+
+            state.numA = parsedA;
+            state.numB = parsedB;
+            inputA.value = parsedA;
+            inputB.value = parsedB;
+
+            const result = buildSteps(parsedA, parsedB);
+            state.steps = result.steps;
+            state.gcd = result.gcd;
+
+            renderStepsList();
+            goToStep(0, false);
+        }
+
+        // ボタンイベント
+        btnApply.addEventListener('click', () => {
+            initializeNumbers(inputA.value, inputB.value);
+        });
+
+        [inputA, inputB].forEach(inp => {
+            inp.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    initializeNumbers(inputA.value, inputB.value);
+                }
+            });
+        });
+
+        btnReset.addEventListener('click', () => {
+            stopAutoPlay();
+            goToStep(0, false);
+        });
+
+        btnPrev.addEventListener('click', () => {
+            stopAutoPlay();
+            goToStep(state.currentStep - 1, true);
+        });
+
+        btnNext.addEventListener('click', () => {
+            stopAutoPlay();
+            goToStep(state.currentStep + 1, true);
+        });
+
+        btnPlay.addEventListener('click', toggleAutoPlay);
+
+        toggleKeepColors.addEventListener('change', (e) => {
+            state.keepColorsOnTile = e.target.checked;
+            drawScene();
+        });
+
+        // プリセットボタン
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const a = btn.dataset.a;
+                const b = btn.dataset.b;
+                initializeNumbers(a, b);
+            });
+        });
+
+        // キーボードの左右矢印でもステップ操作可能
+        window.addEventListener('keydown', (e) => {
+            if (document.activeElement === inputA || document.activeElement === inputB) return;
+            if (e.key === 'ArrowRight') {
+                stopAutoPlay();
+                goToStep(state.currentStep + 1, true);
+            } else if (e.key === 'ArrowLeft') {
+                stopAutoPlay();
+                goToStep(state.currentStep - 1, true);
+            }
+        });
+
+        // ウィンドウリサイズ対応
+        const resizeObserver = new ResizeObserver(() => {
+            resizeCanvas();
+        });
+        resizeObserver.observe(canvasWrapper);
+
+        // 初回起動（391と299で開始）
+        window.addEventListener('load', () => {
+            initializeNumbers(391, 299);
+            resizeCanvas();
+        });
+    </script>
+</body>
+</html>
